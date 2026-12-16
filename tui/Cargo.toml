@@ -14,3 +14,4 @@ serde_json = "1"
 talescribe_protocol = { version = "0.1.0", path = "../protocol" }
 tempfile = "3"
 thiserror = "2"
+tui-input = "0.15.5"

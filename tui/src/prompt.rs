@@ -152,7 +152,11 @@ pub fn handle_prompt_event(
                 return Err(TuiError::UnexpectedResponse.into());
             };
 
-            Ok(State::Entry { content, prompts })
+            Ok(State::Entry {
+                content,
+                prompts,
+                name: None,
+            })
         }
         PromptAction::Up => {
             list_state.select_previous();

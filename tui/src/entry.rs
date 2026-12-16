@@ -4,13 +4,16 @@ use crossterm::event::{Event, KeyCode};
 use indoc::formatdoc;
 use ratatui::{
     DefaultTerminal, Frame,
+    layout::Constraint,
     style::Stylize,
+    symbols::border,
     text::Line,
-    widgets::{Block, ListState, Paragraph},
+    widgets::{Block, Clear, ListState, Paragraph},
 };
 use regex::regex;
 use talescribe_protocol::{entry, prompt};
 use tempfile::NamedTempFile;
+use tui_input::{Input, backend::crossterm::EventHandler};
 
 use crate::{App, Keybind, State, TuiError, build_help};
 
@@ -44,7 +47,7 @@ static ENTRY_KEYBINDS: &[Keybind<EntryAction>] = &[
     },
 ];
 
-pub fn draw_entry(frame: &mut Frame, content: &str) {
+pub fn draw_entry(frame: &mut Frame, content: &str, name: &Option<Input>) {
     let area = frame.area();
 
     let help = build_help(ENTRY_KEYBINDS);
@@ -53,6 +56,26 @@ pub fn draw_entry(frame: &mut Frame, content: &str) {
         .title_bottom(help);
 
     frame.render_widget(Paragraph::new(content).block(block), area);
+
+    if let Some(input) = name {
+        let input_block = Block::bordered()
+            .border_set(border::THICK)
+            .title(Line::from(" name ").bold().left_aligned());
+
+        let centered_area = area.centered(Constraint::Percentage(60), Constraint::Length(3));
+
+        frame.render_widget(Clear, centered_area);
+
+        let scroll = input.visual_scroll(centered_area.width as usize - 3);
+        let line = Line::from(input.value());
+        let paragraph = Paragraph::new(line).scroll((0, scroll as u16));
+
+        frame.render_widget(paragraph.block(input_block), centered_area);
+        frame.set_cursor_position((
+            centered_area.x + input.visual_cursor() as u16 - scroll as u16 + 1,
+            centered_area.y + 1,
+        ));
+    }
 }
 
 pub fn handle_entry_event(
@@ -61,17 +84,94 @@ pub fn handle_entry_event(
     terminal: &mut DefaultTerminal,
     content: String,
     prompts: Vec<String>,
+    name: Option<Input>,
+) -> anyhow::Result<State> {
+    if let Some(input) = name {
+        handle_input_event(app, event, content, prompts, input)
+    } else {
+        handle_normal_event(app, event, terminal, content, prompts, name)
+    }
+}
+
+fn handle_input_event(
+    app: &mut App,
+    event: &Event,
+    content: String,
+    prompts: Vec<String>,
+    mut input: Input,
+) -> anyhow::Result<State> {
+    if let Event::Key(key) = event {
+        match key.code {
+            KeyCode::Enter => {
+                let r = serde_json::from_str(
+                    app.send(entry::Request::Complete {
+                        name: input.value().to_owned(),
+                    })?
+                    .as_ref(),
+                )?;
+
+                if !matches!(r, entry::Response::Success) {
+                    return Err(TuiError::UnexpectedResponse.into());
+                }
+
+                return Ok(State::Idle);
+            }
+            KeyCode::Esc => {
+                return Ok(State::Entry {
+                    content,
+                    prompts,
+                    name: None,
+                });
+            }
+            _ => {
+                input.handle_event(event);
+
+                return Ok(State::Entry {
+                    content,
+                    prompts,
+                    name: Some(input),
+                });
+            }
+        };
+    }
+
+    Ok(State::Entry {
+        content,
+        prompts,
+        name: Some(input),
+    })
+}
+
+fn handle_normal_event(
+    app: &mut App,
+    event: &Event,
+    terminal: &mut DefaultTerminal,
+    content: String,
+    prompts: Vec<String>,
+    name: Option<Input>,
 ) -> anyhow::Result<State> {
     let Event::Key(key) = event else {
-        return Ok(State::Entry { content, prompts });
+        return Ok(State::Entry {
+            content,
+            prompts,
+            name,
+        });
     };
 
     if !key.kind.is_press() {
-        return Ok(State::Entry { content, prompts });
+        return Ok(State::Entry {
+            content,
+            prompts,
+            name,
+        });
     }
 
     let Some(keybind) = ENTRY_KEYBINDS.iter().find(|k| k.code == key.code) else {
-        return Ok(State::Entry { content, prompts });
+        return Ok(State::Entry {
+            content,
+            prompts,
+            name,
+        });
     };
 
     match keybind.action {
@@ -90,22 +190,17 @@ pub fn handle_entry_event(
                 return Err(TuiError::UnexpectedResponse.into());
             };
 
-            Ok(State::Entry { content, prompts })
+            Ok(State::Entry {
+                content,
+                prompts,
+                name,
+            })
         }
-        EntryAction::Complete => {
-            let r = serde_json::from_str(
-                app.send(entry::Request::Complete {
-                    name: "asdf".to_string(),
-                })?
-                .as_ref(),
-            )?;
-
-            if !matches!(r, entry::Response::Success) {
-                return Err(TuiError::UnexpectedResponse.into());
-            }
-
-            Ok(State::Idle)
-        }
+        EntryAction::Complete => Ok(State::Entry {
+            content,
+            prompts,
+            name: Some(Input::default()),
+        }),
         EntryAction::Back => {
             let r = serde_json::from_str(app.send(entry::Request::Back)?.as_ref())?;
 

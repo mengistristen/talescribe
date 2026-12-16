@@ -12,6 +12,7 @@ use ratatui::{
 };
 use serde::Serialize;
 use talescribe_protocol::prompt::Prompt;
+use tui_input::Input;
 
 use crate::{
     entry::{draw_entry, handle_entry_event},
@@ -34,6 +35,7 @@ enum State {
     Entry {
         content: String,
         prompts: Vec<String>,
+        name: Option<Input>,
     },
 }
 
@@ -115,7 +117,8 @@ impl App {
             State::Entry {
                 content,
                 prompts: _,
-            } => draw_entry(frame, content),
+                name,
+            } => draw_entry(frame, content, name),
         }
     }
 
@@ -132,9 +135,11 @@ impl App {
                 prompts,
                 list_state,
             } => handle_prompt_event(self, &event, terminal, prompts, list_state),
-            State::Entry { content, prompts } => {
-                handle_entry_event(self, &event, terminal, content, prompts)
-            }
+            State::Entry {
+                content,
+                prompts,
+                name,
+            } => handle_entry_event(self, &event, terminal, content, prompts, name),
         }
     }
 }
