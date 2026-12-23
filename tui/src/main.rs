@@ -34,7 +34,7 @@ enum State {
     },
     Entry {
         content: String,
-        prompts: Vec<String>,
+        prompts: Vec<Prompt>,
         name: Option<Input>,
     },
 }

@@ -12,7 +12,7 @@ mod roll;
 enum State {
     Idle,
     Prompt { prompts: Vec<Prompt> },
-    Entry { prompts: Vec<String> },
+    Entry { prompts: Vec<Prompt> },
     Exit,
 }
 

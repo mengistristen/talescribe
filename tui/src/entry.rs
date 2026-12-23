@@ -11,7 +11,10 @@ use ratatui::{
     widgets::{Block, Borders, Clear, ListState, Paragraph},
 };
 use regex::regex;
-use talescribe_protocol::{entry, prompt};
+use talescribe_protocol::{
+    entry,
+    prompt::{self, Prompt},
+};
 use tempfile::NamedTempFile;
 use tui_input::{Input, backend::crossterm::EventHandler};
 
@@ -85,7 +88,7 @@ pub fn handle_entry_event(
     event: &Event,
     terminal: &mut DefaultTerminal,
     content: String,
-    prompts: Vec<String>,
+    prompts: Vec<Prompt>,
     name: Option<Input>,
 ) -> anyhow::Result<State> {
     if let Some(input) = name {
@@ -99,7 +102,7 @@ fn handle_input_event(
     app: &mut App,
     event: &Event,
     content: String,
-    prompts: Vec<String>,
+    prompts: Vec<Prompt>,
     mut input: Input,
 ) -> anyhow::Result<State> {
     if let Event::Key(key) = event {
@@ -149,7 +152,7 @@ fn handle_normal_event(
     event: &Event,
     terminal: &mut DefaultTerminal,
     content: String,
-    prompts: Vec<String>,
+    prompts: Vec<Prompt>,
     name: Option<Input>,
 ) -> anyhow::Result<State> {
     let Event::Key(key) = event else {

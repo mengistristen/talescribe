@@ -82,17 +82,6 @@ pub fn handle_prompt(
                 return Ok(State::Prompt { prompts });
             }
             prompt::Request::StartEntry => {
-                let prompts = prompts
-                    .into_iter()
-                    .map(|prompt| {
-                        if let Some(roll) = prompt.roll {
-                            return roll;
-                        }
-
-                        prompt.prompt
-                    })
-                    .collect();
-
                 send_response(writer, prompt::Response::Success)?;
 
                 return Ok(State::Entry { prompts });

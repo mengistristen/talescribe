@@ -40,7 +40,7 @@ fn complete_entry(path: &str, name: &str) -> std::io::Result<()> {
 pub fn handle_entry(
     writer: &mut TcpStream,
     message: &str,
-    prompts: Vec<String>,
+    prompts: Vec<Prompt>,
 ) -> std::io::Result<State> {
     if let Ok(request) = serde_json::from_str::<entry::Request>(message) {
         match request {
@@ -72,11 +72,6 @@ pub fn handle_entry(
                 return Ok(State::Idle);
             }
             entry::Request::Back => {
-                let prompts = prompts
-                    .into_iter()
-                    .map(|prompt| Prompt { prompt, roll: None })
-                    .collect();
-
                 send_response(writer, entry::Response::Success)?;
 
                 return Ok(State::Prompt { prompts });

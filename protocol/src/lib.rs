@@ -64,6 +64,8 @@ pub mod prompt {
 pub mod entry {
     use serde::{Deserialize, Serialize};
 
+    use crate::prompt::Prompt;
+
     #[derive(Serialize, Deserialize)]
     #[serde(tag = "action", rename_all = "snake_case")]
     pub enum Request {
@@ -79,7 +81,7 @@ pub mod entry {
     pub enum Response {
         Content {
             content: String,
-            prompts: Vec<String>,
+            prompts: Vec<Prompt>,
         },
         Success,
         InvalidCommand,
