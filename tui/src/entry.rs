@@ -4,11 +4,11 @@ use crossterm::event::{Event, KeyCode};
 use indoc::formatdoc;
 use ratatui::{
     DefaultTerminal, Frame,
-    layout::Constraint,
+    layout::{Alignment, Constraint},
     style::Stylize,
     symbols::border,
     text::Line,
-    widgets::{Block, Clear, ListState, Paragraph},
+    widgets::{Block, Borders, Clear, ListState, Paragraph},
 };
 use regex::regex;
 use talescribe_protocol::{entry, prompt};
@@ -51,9 +51,11 @@ pub fn draw_entry(frame: &mut Frame, content: &str, name: &Option<Input>) {
     let area = frame.area();
 
     let help = build_help(ENTRY_KEYBINDS);
-    let block = Block::bordered()
-        .title(Line::from(" entry ").bold().left_aligned())
-        .title_bottom(help);
+    let block = Block::new()
+        .borders(Borders::TOP | Borders::BOTTOM)
+        .title(Line::from(" talescribe > create entry ").bold())
+        .title_bottom(help)
+        .title_alignment(Alignment::Center);
 
     frame.render_widget(Paragraph::new(content).block(block), area);
 

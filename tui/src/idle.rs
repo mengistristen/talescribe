@@ -1,9 +1,10 @@
 use crossterm::event::{Event, KeyCode};
 use ratatui::{
     Frame,
+    layout::Alignment,
     style::Stylize,
     text::Line,
-    widgets::{Block, ListState, Paragraph},
+    widgets::{Block, Borders, ListState, Paragraph},
 };
 use talescribe_protocol::idle;
 
@@ -31,9 +32,11 @@ pub fn draw_idle(frame: &mut Frame) {
     let area = frame.area();
 
     let help = build_help(IDLE_KEYBINDS);
-    let block = Block::bordered()
-        .title(Line::from(" idle ").bold().left_aligned())
-        .title_bottom(help);
+    let block = Block::new()
+        .borders(Borders::TOP | Borders::BOTTOM)
+        .title(Line::from(" talescribe ").bold())
+        .title_bottom(help)
+        .title_alignment(Alignment::Center);
 
     frame.render_widget(Paragraph::new("You're in idle.").block(block), area);
 }

@@ -4,9 +4,10 @@ use crossterm::event::{Event, KeyCode};
 use indoc::formatdoc;
 use ratatui::{
     DefaultTerminal, Frame,
+    layout::Alignment,
     style::{Style, Stylize},
     text::{Line, Span, Text},
-    widgets::{Block, List, ListState},
+    widgets::{Block, Borders, List, ListState},
 };
 use regex::regex;
 use talescribe_protocol::{
@@ -75,9 +76,11 @@ pub fn draw_prompt(frame: &mut Frame, prompts: &[Prompt], list_state: &mut ListS
     let area = frame.area();
 
     let help = build_help(PROMPT_KEYBINDS);
-    let block = Block::bordered()
-        .title(Line::from(" prompt ").bold().left_aligned())
-        .title_bottom(help);
+    let block = Block::new()
+        .borders(Borders::TOP | Borders::BOTTOM)
+        .title(Line::from(" talescribe > create prompt ").bold())
+        .title_bottom(help)
+        .title_alignment(Alignment::Center);
 
     let mut texts = vec![];
 
